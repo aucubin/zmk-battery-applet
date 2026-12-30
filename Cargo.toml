@@ -7,7 +7,7 @@ description = "Menu bar / system tray applet showing the battery level of both h
 
 [dependencies]
 anyhow = "1.0"
-bluest = "0.6"
+bluest = "0.7"
 env_logger = "0.11"
 futures-util = "0.3"
 log = "0.4"
