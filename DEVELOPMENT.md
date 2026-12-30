@@ -21,9 +21,9 @@ Install the dependencies:
 # Arch
 sudo pacman -S --needed base-devel rustup gtk3 libayatana-appindicator dbus
 # Debian/Ubuntu
-sudo apt install libgtk-3-dev libayatana-appindicator3-dev libdbus-1-dev libxdo-dev pkg-config
+sudo apt install libgtk-3-dev libayatana-appindicator3-dev libdbus-1-dev pkg-config
 # Fedora
-sudo dnf install gtk3-devel libayatana-appindicator-gtk3-devel dbus-devel libxdo-devel pkgconf
+sudo dnf install gtk3-devel libayatana-appindicator-gtk3-devel dbus-devel pkgconf
 ```
 
 Then build and run:
