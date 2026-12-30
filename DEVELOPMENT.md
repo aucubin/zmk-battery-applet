@@ -37,10 +37,31 @@ Running the applet also requires BlueZ and a compatible tray; see [Linux setup](
 
 ## Checks
 
-CI runs these on every push to `main` and on pull requests:
+CI runs these on every push to `main`, on version tags and on pull requests:
 
 ```sh
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
 ```
+
+## Releasing
+
+From an up-to-date `main` without uncommitted changes:
+
+```sh
+scripts/release.sh 0.2.0           # update Cargo.toml and Cargo.lock, commit and tag v0.2.0
+scripts/release.sh --push 0.2.0    # the same, then push main and the tag
+```
+
+The two can also be run one after the other to check the commit before pushing it. `--push` also pushes any other
+unpushed commits on `main`. Pushing the tag makes CI build and publish the GitHub release and update the Homebrew tap.
+
+The script does not run the [checks](#checks) and ignores untracked files, so look at both first.
+
+If something goes wrong:
+
+- **The push is rejected** because `main` changed on `origin`: run `git pull --rebase`, then
+  `scripts/release.sh --push --force 0.2.0`. `--force` moves the local tag to the rebased commit.
+- **CI fails after the push:** rerun the failed jobs, or fix the problem and release a new version. Tags that are
+  already on `origin` are never overwritten.
