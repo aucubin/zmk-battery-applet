@@ -56,8 +56,12 @@ pub fn spawn(publish: Publish) -> Arc<Notify> {
 
 /// Scans once and returns the current state. Used by `--cli`.
 pub async fn scan_once() -> Result<AppState> {
-    let Some(adapter) = Adapter::default().await else {
-        return Ok(AppState::BluetoothOff);
+    let adapter = match Adapter::default().await {
+        Ok(adapter) => adapter,
+        Err(e) => {
+            log::warn!("no Bluetooth adapter available: {e}");
+            return Ok(AppState::BluetoothOff);
+        }
     };
     tokio::time::timeout(Duration::from_secs(10), adapter.wait_available())
         .await
@@ -74,9 +78,9 @@ pub async fn scan_once() -> Result<AppState> {
 async fn run(publish: Publish, refresh: Arc<Notify>) {
     let adapter = loop {
         match Adapter::default().await {
-            Some(adapter) => break adapter,
-            None => {
-                log::warn!("no Bluetooth adapter found");
+            Ok(adapter) => break adapter,
+            Err(e) => {
+                log::warn!("no Bluetooth adapter available: {e}");
                 publish(AppState::BluetoothOff);
                 wait(&refresh).await;
             }
