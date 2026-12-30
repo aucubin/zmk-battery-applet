@@ -1,0 +1,3 @@
+# Cross-compiler for the macos job in build.yml, kept here so Dependabot can update it.
+cargo-zigbuild==0.25.1
+ziglang==0.17.1

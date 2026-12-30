@@ -47,7 +47,15 @@ jobs:
           archive: false
 
   macos:
-    runs-on: macos-latest
+    # Cross-compiled on Linux, so no macOS runner is needed.
+    runs-on: ubuntu-latest
+    env:
+      RCODESIGN_VERSION: "0.29.0"
+      RCODESIGN_SHA256: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
+      MACOS_SDK_VERSION: "26.1"
+      MACOS_SDK_SHA256: beee7212d265a6d2867d0236cc069314b38d5fb3486a6515734e76fa210c784c
+      # Keep in sync with LSMinimumSystemVersion in scripts/bundle-macos.sh.
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
@@ -55,18 +63,33 @@ jobs:
           toolchain: "1.99"
           targets: aarch64-apple-darwin, x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
-      - name: Build both architectures
+      - name: Install cargo-zigbuild
         run: |
-          cargo build --release --locked --target aarch64-apple-darwin
-          cargo build --release --locked --target x86_64-apple-darwin
-      - name: Create universal app bundle
+          python3 -m venv "$RUNNER_TEMP/zigbuild"
+          "$RUNNER_TEMP/zigbuild/bin/pip" install -r .github/zigbuild/requirements.txt
+          echo "$RUNNER_TEMP/zigbuild/bin" >> "$GITHUB_PATH"
+      - name: Install rcodesign
         run: |
-          mkdir -p target/universal
-          lipo -create -output target/universal/zmk-battery-applet \
-            target/aarch64-apple-darwin/release/zmk-battery-applet \
-            target/x86_64-apple-darwin/release/zmk-battery-applet
-          scripts/bundle-macos.sh target/universal/zmk-battery-applet target/bundle
-          cd target/bundle && ditto -c -k --keepParent "ZMK Battery.app" zmk-battery-applet-macos-universal.zip
+          NAME="apple-codesign-$RCODESIGN_VERSION-x86_64-unknown-linux-musl"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/rcodesign.tar.gz" \
+            "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign/$RCODESIGN_VERSION/$NAME.tar.gz"
+          echo "$RCODESIGN_SHA256  $RUNNER_TEMP/rcodesign.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/rcodesign.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$NAME" >> "$GITHUB_PATH"
+      - name: Install macOS SDK
+        run: |
+          SDK="MacOSX$MACOS_SDK_VERSION.sdk"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/sdk.tar.xz" \
+            "https://github.com/joseluisq/macosx-sdks/releases/download/$MACOS_SDK_VERSION/$SDK.tar.xz"
+          echo "$MACOS_SDK_SHA256  $RUNNER_TEMP/sdk.tar.xz" | sha256sum -c
+          tar -xJf "$RUNNER_TEMP/sdk.tar.xz" -C "$RUNNER_TEMP"
+          echo "SDKROOT=$RUNNER_TEMP/$SDK" >> "$GITHUB_ENV"
+      - name: Build universal binary
+        run: cargo zigbuild --release --locked --target universal2-apple-darwin
+      - name: Create signed app bundle
+        run: |
+          scripts/bundle-macos.sh target/universal2-apple-darwin/release/zmk-battery-applet target/bundle
+          cd target/bundle && zip -qry zmk-battery-applet-macos-universal.zip "ZMK Battery.app"
       - uses: actions/upload-artifact@v7
         with:
           path: target/bundle/zmk-battery-applet-macos-universal.zip

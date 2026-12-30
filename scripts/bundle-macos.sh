@@ -52,6 +52,11 @@ cat > "$APP/Contents/Info.plist" <<EOF
 EOF
 
 # Ad-hoc signature: enough for TCC to remember the Bluetooth permission locally.
-codesign --force --sign - "$APP"
+# rcodesign signs ad-hoc when no certificate is given; it stands in for codesign on Linux.
+if command -v codesign >/dev/null; then
+    codesign --force --sign - "$APP"
+else
+    rcodesign sign "$APP"
+fi
 
 echo "$APP"

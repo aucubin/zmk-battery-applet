@@ -16,3 +16,12 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  # Zig and cargo-zigbuild, used to cross-compile the macOS app.
+  - package-ecosystem: pip
+    directory: /.github/zigbuild
+    schedule:
+      interval: weekly
+    groups:
+      zigbuild:
+        patterns: ["*"]
