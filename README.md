@@ -48,39 +48,21 @@ also builds the app in GitHub Actions: open the latest
 The macOS app is only ad-hoc signed. The first time, right-click → Open (or run
 `xattr -dr com.apple.quarantine "ZMK Battery.app"`).
 
-## Building
+## macOS setup
 
-Requires Rust 1.99 (pinned in `rust-toolchain.toml`).
+Accept the Bluetooth prompt on first launch, or enable it later under
+**System Settings → Privacy & Security → Bluetooth**. To start the app at login, add it under
+**System Settings → General → Login Items**.
 
-### macOS
+## Linux setup
 
-```sh
-cargo build --release
-scripts/bundle-macos.sh            # → target/bundle/ZMK Battery.app
-open "target/bundle/ZMK Battery.app"
-```
-
-Run the app as a bundle: macOS only asks for Bluetooth permission for apps with an `Info.plist`. Accept the prompt,
-or enable it later under **System Settings → Privacy & Security → Bluetooth**. To start it at login, add the app
-under **System Settings → General → Login Items**.
-
-### Linux
-
-```sh
-# Debian/Ubuntu
-sudo apt install libgtk-3-dev libayatana-appindicator3-dev libdbus-1-dev libxdo-dev pkg-config
-# Fedora
-sudo dnf install gtk3-devel libayatana-appindicator-gtk3-devel dbus-devel libxdo-devel pkgconf
-
-cargo build --release
-./target/release/zmk-battery-applet
-```
+The applet needs BlueZ with the Bluetooth service running, plus GTK 3 and the Ayatana AppIndicator library.
 
 You need a tray that supports StatusNotifierItem/AppIndicator. KDE and most other desktops have one. On GNOME, install
 the *AppIndicator and KStatusNotifierItem Support* extension. The text label shows up where the tray supports
 AppIndicator labels.
 
-#### BlueZ battery plugin
+### BlueZ battery plugin
 
 BlueZ's built-in `battery` plugin may claim the Battery Service and hide it from other applications, so only one level
 is visible (e.g. in upower). If the applet doesn't find your keyboard, check with:
@@ -111,6 +93,10 @@ zmk-battery-applet [--cli] [--central-right]
 ```
 
 Use `RUST_LOG=debug` for verbose logs, which include the Bluetooth authorization state on macOS.
+
+## Development
+
+See [DEVELOPMENT.md](DEVELOPMENT.md) for build instructions.
 
 ## License
 
